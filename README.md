@@ -1,10 +1,15 @@
 # 文体当てゲーム
 
-PHP 8.1 以上と PDO SQLite が必要です。
+PHP が必要です。
 
 ```bash
-cd /home/umekichi/style-guess
 php -S 0.0.0.0:8000
 ```
 
-ブラウザで `http://localhost:8000` を開いてください。作成された `style-guess.sqlite` にルーム、参加者、文章、投票を保存します。
+ブラウザで `http://localhost:8000` を開いてください。
+
+ルーム、参加者、文章、投票などのゲーム状態は、認証トークンを含むため
+公開ディレクトリの外（既定ではこのディレクトリの1つ上）に
+`bunsyo-ate-game-data.json` として保存します。保存先は環境変数
+`BUNSYO_ATE_DATA_FILE` で変更できます。公開ディレクトリ内に置くと
+URLを直接開くだけでダウンロードできてしまうため、置かないでください。

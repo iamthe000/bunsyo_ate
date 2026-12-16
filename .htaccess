@@ -1,0 +1,4 @@
+# 旧保存先のゲーム状態ファイルが残っていても直接ダウンロードさせない（Apache用）
+<FilesMatch "^(game-data|bunsyo-ate-game-data)\.json$">
+    Require all denied
+</FilesMatch>

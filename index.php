@@ -8,13 +8,21 @@ $_COOKIE['dev_id']=$dev_id;
 $dev_id=$_COOKIE['dev_id'];
 }
 if(isset($_GET['r']))ob_start(function($html){return$html.'<script>setInterval(()=>{const a=document.activeElement;const typing=a&&(a.matches("input:not([type=hidden]),textarea,select")||a.isContentEditable);const answering=document.querySelector("input[name=a][value=vote]");if(!typing&&!answering&&!document.hidden)location.reload()},3000)</script>';});
-const F=__DIR__.'/game-data.json';
+// ゲーム状態には参加者の認証トークン等が含まれるため、URLで直接取得できる
+// 公開ディレクトリ内には保存しない。既定では公開ディレクトリの1つ上に置き、
+// 環境変数 BUNSYO_ATE_DATA_FILE で保存先を上書きできる。
+$data_file=getenv('BUNSYO_ATE_DATA_FILE')?:dirname(__DIR__).'/bunsyo-ate-game-data.json';
+if(!getenv('BUNSYO_ATE_DATA_FILE')&&!file_exists($data_file)&&!is_writable(dirname($data_file)))$data_file=sys_get_temp_dir().'/bunsyo-ate-'.hash('sha256',__DIR__).'-game-data.json';
+// 旧保存先（公開ディレクトリ直下）に残っている場合は一度だけ移行し、公開側から消す。
+$legacy_file=__DIR__.'/game-data.json';
+if($data_file!==$legacy_file&&!file_exists($data_file)&&file_exists($legacy_file)){if(!@rename($legacy_file,$data_file)&&@copy($legacy_file,$data_file))@unlink($legacy_file);}
+define('F',$data_file);
 function e($x){return htmlspecialchars($x??'',ENT_QUOTES,'UTF-8');}
 function t(){return bin2hex(random_bytes(12));}
 function cut($x,$n){return function_exists('mb_substr')?mb_substr($x,0,$n):substr($x,0,$n);}
 function g($u){header("Location:$u");exit;}
 function check_cand(&$r){if(!$r||!isset($r['q'])||!$r['q'])return;$q=&$r['q'][array_key_last($r['q'])];if(($q['s']??'')=='candidate'&&time()>=($q['candidate_until']??0)){$act=array_values(array_intersect($q['active']??[],array_column($r['p'],'i')));if(!$act)$act=array_column($r['p'],'i');$cand=array_values(array_intersect($q['candidates']??[],$act));$pool=$cand?$cand:$act;if($pool){$q['who']=$pool[array_rand($pool)];$q['s']='pick';}}}
-function d($f){$h=fopen(F,'c+');flock($h,2);$x=json_decode(stream_get_contents($h),1);if(!is_array($x)||!isset($x['r']))$x=['r'=>[]];$z=$f($x);rewind($h);ftruncate($h,0);fwrite($h,json_encode($x,JSON_UNESCAPED_UNICODE));flock($h,3);fclose($h);return$z;}
+function d($f){$h=fopen(F,'c+');@chmod(F,0600);flock($h,2);$x=json_decode(stream_get_contents($h),1);if(!is_array($x)||!isset($x['r']))$x=['r'=>[]];$z=$f($x);rewind($h);ftruncate($h,0);fwrite($h,json_encode($x,JSON_UNESCAPED_UNICODE));flock($h,3);fclose($h);return$z;}
 function n($x,$c){foreach(($x['r']??[])as$i=>$r)if(($r['c']??'')==$c)return$i;return-1;}
 $a=$_POST['a']??'';
 if($a){
