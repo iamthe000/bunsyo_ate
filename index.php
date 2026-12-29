@@ -108,7 +108,11 @@ $host=$r&&$r['h']==($_SESSION['r'.$c]??'');
 <?php else:?>
 <?php $me=$r['p'][$m];$is_act=$q&&in_array($me['i'],$q['active']??[]);?>
 <p>コード:<?=e($c)?>　<?=count($r['p'])?>/10人</p>
-<p>参加者: <?php $pl=[];foreach($r['p']as$p)$pl[]='No.'.e($p['num']??'').' '.e($p['n']);echo implode(' / ',$pl);?></p>
+<?php $done=[];if($q&&($q['s']??'')=='write')foreach($q['e']??[]as$z)$done[$z['p']]=1;if($q&&($q['s']??'')=='vote')foreach($q['v']??[]as$z)$done[$z['p']]=1;?>
+<p id="participants" data-phase="<?=e($q['s']??'')?>">参加者: <?php $pl=[];foreach($r['p']as$p)$pl[]='No.'.e($p['num']??'').' '.e($p['n']).(isset($done[$p['i']])?' ✅':'');echo implode(' / ',$pl);?></p>
+<?php if($q&&in_array($q['s']??'',['write','vote'])):?>
+<script>setInterval(async()=>{if(document.hidden)return;try{const h=await(await fetch(location.href,{cache:'no-store'})).text();const s=new DOMParser().parseFromString(h,'text/html').getElementById('participants'),c=document.getElementById('participants');if(!s||!c)return;if(s.dataset.phase!==c.dataset.phase){location.reload();return;}c.innerHTML=s.innerHTML;}catch(e){}},3000);</script>
+<?php endif;?>
 <form method=post><input type=hidden name=c value="<?=e($_SESSION['c'])?>"><input type=hidden name=a value=leave><input type=hidden name=r value="<?=e($c)?>"><button>退出</button></form>
 <?php if(!$q):?>
 <?php if($host):?><form method=post><input type=hidden name=c value="<?=e($_SESSION['c'])?>"><input type=hidden name=a value=start><input type=hidden name=r value="<?=e($c)?>"><button>ゲーム開始</button></form>
