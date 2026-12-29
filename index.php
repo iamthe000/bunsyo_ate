@@ -16,6 +16,8 @@ function g($u){header("Location:$u");exit;}
 function check_cand(&$r){if(!$r||!isset($r['q'])||!$r['q'])return;$q=&$r['q'][array_key_last($r['q'])];if(($q['s']??'')=='candidate'&&time()>=($q['candidate_until']??0)){$act=array_values(array_intersect($q['active']??[],array_column($r['p'],'i')));if(!$act)$act=array_column($r['p'],'i');$cand=array_values(array_intersect($q['candidates']??[],$act));$pool=$cand?$cand:$act;if($pool){$q['who']=$pool[array_rand($pool)];$q['s']='pick';}}}
 function d($f){$h=fopen(F,'c+');flock($h,2);$x=json_decode(stream_get_contents($h),1);if(!is_array($x)||!isset($x['r']))$x=['r'=>[]];$z=$f($x);rewind($h);ftruncate($h,0);fwrite($h,json_encode($x,JSON_UNESCAPED_UNICODE));flock($h,3);fclose($h);return$z;}
 function n($x,$c){foreach(($x['r']??[])as$i=>$r)if(($r['c']??'')==$c)return$i;return-1;}
+function oe($q){$e=$q['e']??[];if(empty($q['order'])||!is_array($q['order']))return$e;$by=[];foreach($e as$z)$by[$z['i']]=$z;$out=[];foreach($q['order']as$id)if(isset($by[$id])){$out[]=$by[$id];unset($by[$id]);}return array_merge($out,array_values($by));}
+function to_vote(&$q){$ids=array_column($q['e']??[],'i');if(array_key_exists('order',$q))shuffle($ids);$q['order']=$ids;$q['s']='vote';}
 $a=$_POST['a']??'';
 if($a){
 if(!hash_equals($_SESSION['c']??='',$_POST['c']??''))exit('エラー');
@@ -47,7 +49,7 @@ $q=&$r['q'][array_key_last($r['q'])];
 if(($q['s']??'')!='end'){
 $act=array_values(array_intersect($q['active']??[],array_column($r['p'],'i')));
 if(($q['s']??'')=='pick'&&($q['who']??'')==$pid){if($act)$q['who']=$act[array_rand($act)];}
-if(($q['s']??'')=='write'&&count($q['e']??[])>=count($act)&&count($act)>0){$q['s']='vote';}
+if(($q['s']??'')=='write'&&count($q['e']??[])>=count($act)&&count($act)>0){to_vote($q);}
 if(($q['s']??'')=='vote'&&count($q['v']??[])>=count($act)&&count($act)>0){$q['s']='end';}
 }
 }
@@ -55,7 +57,7 @@ return null;
 }
 if(($a=='start'||$a=='next')&&$k==$r['h']){
 $act=array_column($r['p'],'i');
-$r['q'][]=['s'=>'candidate','active'=>$act,'candidate_until'=>time()+10,'candidates'=>[],'who'=>'','o'=>'','e'=>[],'v'=>[]];
+$r['q'][]=['s'=>'candidate','active'=>$act,'candidate_until'=>time()+10,'candidates'=>[],'who'=>'','o'=>'','e'=>[],'v'=>[],'order'=>null];
 return null;
 }
 if(!$r['q'])return null;
@@ -70,7 +72,7 @@ if(!in_array($r['p'][$m]['i'],$q['active']??[]))return null;
 foreach($q['e']as$e_item)if($e_item['p']==$r['p'][$m]['i'])return null;
 $q['e'][]=['i'=>t(),'p'=>$r['p'][$m]['i'],'b'=>cut(trim($_POST['b']),800)];
 $act=array_values(array_intersect($q['active']??[],array_column($r['p'],'i')));
-if(count($q['e'])>=count($act))$q['s']='vote';
+if(count($q['e'])>=count($act))to_vote($q);
 }elseif($a=='vote'&&($q['s']??'')=='vote'){
 if(!in_array($r['p'][$m]['i'],$q['active']??[]))return null;
 foreach($q['v']as$v_item)if($v_item['p']==$r['p'][$m]['i'])return null;
@@ -152,7 +154,7 @@ $host=$r&&$r['h']==($_SESSION['r'.$c]??'');
 <p>回答完了。全員の回答を待っています...</p>
 <?php else:?>
 <form method=post><input type=hidden name=c value="<?=e($_SESSION['c'])?>"><input type=hidden name=a value=vote><input type=hidden name=r value="<?=e($c)?>">
-<?php foreach($q['e']as$z):?>
+<?php foreach(oe($q)as$z):?>
 <p><?=nl2br(e($z['b']))?></p>
 <select name="g[<?=e($z['i'])?>]" required><option value="">誰の文章？</option>
 <?php foreach($r['p']as$p):?>
@@ -166,7 +168,7 @@ $host=$r&&$r['h']==($_SESSION['r'.$c]??'');
 <?php elseif(($q['s']??'')=='end'):?>
 <h2>結果</h2>
 <?php $my_vote=null;foreach($q['v']as$v_item)if($v_item['p']==$me['i'])$my_vote=$v_item['g'];?>
-<?php foreach($q['e']as$z):?>
+<?php foreach(oe($q)as$z):?>
 <?php $an='';foreach($r['p']as$p)if($p['i']==$z['p'])$an='No.'.($p['num']??'').' '.$p['n'];if(!$an)$an='退出したプレイヤー';?>
 <p>文章:<br><?=nl2br(e($z['b']))?><br>作者: <?=e($an)?><br>
 <?php if($my_vote!==null):?>
